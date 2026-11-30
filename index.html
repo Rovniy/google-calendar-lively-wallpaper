@@ -1,0 +1,376 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Календарь</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root {
+    --bg: #0a0d14;
+    --panel: rgba(255,255,255,0.035);
+    --line: rgba(255,255,255,0.08);
+    --text: #eef1f7;
+    --dim: #8a93a6;
+    --faint: #4f5668;
+    --accent: #7aa2ff;
+    --warm: #ffb86b;
+    --left-pad: 0px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { font-size: clamp(12px, 1.45vh, 40px); }
+  body {
+    background:
+      radial-gradient(1200px 800px at 15% 10%, rgba(80,110,200,0.16), transparent 60%),
+      radial-gradient(1000px 700px at 95% 100%, rgba(150,90,200,0.10), transparent 60%),
+      var(--bg);
+    color: var(--text);
+    font-family: "Segoe UI Variable Display", "Segoe UI Variable", "Segoe UI", Inter, system-ui, sans-serif;
+    height: 100vh; width: 100vw; overflow: hidden;
+    -webkit-font-smoothing: antialiased;
+    user-select: none;
+  }
+  #app {
+    height: 100%;
+    display: grid;
+    grid-template-columns: minmax(0, 40fr) minmax(0, 60fr);
+    gap: 2.5rem;
+    padding: 3rem 3rem 3rem calc(3rem + var(--left-pad));
+  }
+
+  /* ---------- TODAY ---------- */
+  .today { display: flex; flex-direction: column; min-height: 0; }
+  .head { display: flex; align-items: flex-end; gap: 1.6rem; margin-bottom: 2.2rem; }
+  .clock { font-size: 7.5rem; font-weight: 600; line-height: 0.85; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
+  .date { padding-bottom: 0.35rem; }
+  .date .wd { font-size: 2.1rem; font-weight: 600; text-transform: capitalize; line-height: 1.1; }
+  .date .dm { font-size: 1.6rem; color: var(--dim); line-height: 1.2; }
+
+  .label { font-size: 0.95rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--dim); margin-bottom: 0.7rem; display: flex; gap: 0.8rem; align-items: center; }
+  .label .pill { letter-spacing: 0.02em; text-transform: none; font-weight: 600; color: var(--text); background: rgba(255,255,255,0.08); border-radius: 99rem; padding: 0.15rem 0.7rem; }
+
+  .now {
+    background: linear-gradient(135deg, color-mix(in srgb, var(--c, var(--accent)) 22%, transparent), rgba(255,255,255,0.03));
+    border: 1px solid color-mix(in srgb, var(--c, var(--accent)) 45%, transparent);
+    border-radius: 1.6rem; padding: 1.8rem 2rem; margin-bottom: 1.4rem;
+  }
+  .now.free { background: var(--panel); border-color: var(--line); }
+  .now .title { font-size: 3.4rem; font-weight: 700; line-height: 1.05; letter-spacing: -0.02em; overflow-wrap: break-word; hyphens: auto;
+                display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .now .meta { margin-top: 0.8rem; font-size: 1.5rem; color: var(--dim); display: flex; gap: 1.2rem; flex-wrap: wrap; }
+  .now .meta b { color: var(--text); font-weight: 600; }
+  .bar { margin-top: 1.2rem; height: 0.5rem; border-radius: 99rem; background: rgba(255,255,255,0.1); overflow: hidden; }
+  .bar i { display: block; height: 100%; background: var(--c, var(--accent)); border-radius: 99rem; }
+
+  .next { border-left: 0.35rem solid var(--c, var(--accent)); padding: 0.4rem 0 0.4rem 1.3rem; margin-bottom: 2rem; }
+  .next .title { font-size: 2.2rem; font-weight: 650; line-height: 1.15; overflow-wrap: break-word; hyphens: auto;
+                 display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .next .meta { font-size: 1.35rem; color: var(--dim); margin-top: 0.3rem; }
+  .soon { color: var(--warm) !important; }
+
+  .agenda { flex: 1; min-height: 0; overflow: hidden; position: relative;
+            -webkit-mask-image: linear-gradient(to bottom, #000 85%, transparent); }
+  .agenda .row { display: grid; grid-template-columns: 6.2rem 0.3rem 1fr; gap: 1rem; align-items: baseline; padding: 0.55rem 0; }
+  .agenda .t { font-size: 1.35rem; font-variant-numeric: tabular-nums; color: var(--dim); text-align: right; }
+  .agenda .dot { align-self: stretch; border-radius: 99rem; background: var(--c); }
+  .agenda .n { font-size: 1.5rem; font-weight: 550; line-height: 1.25; overflow-wrap: break-word; hyphens: auto; }
+  .agenda .row.past { opacity: 0.35; }
+  .agenda .row.cur .n { font-weight: 750; }
+  .agenda .row.cur .t { color: var(--text); }
+  .chips { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.7rem; }
+  .chip { font-size: 1.15rem; font-weight: 600; padding: 0.3rem 0.85rem; border-radius: 0.6rem;
+          background: color-mix(in srgb, var(--c) 28%, transparent); border: 1px solid color-mix(in srgb, var(--c) 50%, transparent); }
+
+  /* ---------- WEEK ---------- */
+  .week { display: flex; flex-direction: column; min-height: 0; }
+  .week > .label { margin-bottom: 1.2rem; }
+  .days { flex: 1; min-height: 0; display: grid; gap: 0.9rem; }
+  .day { background: var(--panel); border: 1px solid var(--line); border-radius: 1.2rem; padding: 1.1rem 0.9rem; min-height: 0; overflow: hidden; display: flex; flex-direction: column; }
+  .day.weekend { background: rgba(255,255,255,0.055); }
+  .day .dh { display: flex; align-items: baseline; gap: 0.5rem; margin-bottom: 0.9rem; padding: 0 0.2rem; }
+  .day .dh .num { font-size: 2.3rem; font-weight: 700; line-height: 1; }
+  .day .dh .wd { font-size: 1.1rem; font-weight: 600; color: var(--dim); text-transform: capitalize; }
+  .day.weekend .dh .wd { color: var(--warm); }
+  .day .dh .rel { margin-left: auto; font-size: 0.85rem; color: var(--dim); font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; }
+  .day .list { flex: 1; min-height: 0; overflow: hidden; display: flex; flex-direction: column; gap: 0.45rem;
+               -webkit-mask-image: linear-gradient(to bottom, #000 88%, transparent); }
+  .ev { border-left: 0.25rem solid var(--c); padding: 0.25rem 0 0.3rem 0.6rem; border-radius: 0.15rem; }
+  .ev .t { font-size: 0.95rem; color: var(--dim); font-variant-numeric: tabular-nums; font-weight: 600; }
+  .ev .n { font-size: 1.12rem; line-height: 1.22; font-weight: 550; overflow-wrap: break-word; hyphens: auto;
+           display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .ev.all { background: color-mix(in srgb, var(--c) 24%, transparent); border-left-width: 0.25rem; border-radius: 0.5rem; padding: 0.35rem 0.6rem; }
+  .ev.all .n { font-weight: 650; -webkit-line-clamp: 2; }
+  .empty { color: var(--faint); font-size: 1.1rem; padding: 0.2rem; }
+
+  .status { position: fixed; right: 1.2rem; bottom: 0.8rem; font-size: 0.85rem; color: var(--faint); }
+  .status.err { color: #ff7a7a; }
+  .banner { position: fixed; left: 50%; top: 0.8rem; transform: translateX(-50%); background: rgba(255,184,107,0.15);
+            border: 1px solid rgba(255,184,107,0.5); color: #ffd7a8; border-radius: 0.8rem; padding: 0.5rem 1.1rem; font-size: 1rem; }
+</style>
+</head>
+<body>
+<div id="app">
+  <section class="today">
+    <div class="head">
+      <div class="clock" id="clock">--:--</div>
+      <div class="date"><div class="wd" id="wd"></div><div class="dm" id="dm"></div></div>
+    </div>
+    <div id="now"></div>
+    <div id="next"></div>
+    <div class="label">Сегодня</div>
+    <div class="agenda" id="agenda"></div>
+  </section>
+  <section class="week">
+    <div class="label" id="weekLabel">Неделя</div>
+    <div class="days" id="days"></div>
+  </section>
+</div>
+<div class="status" id="status"></div>
+<div class="banner" id="banner" hidden></div>
+
+<script type="module">
+import ICAL from './ical.min.js';
+
+const DAY = 86400000;
+const params = new URLSearchParams(location.search);
+let settings = { weekDays: 7, leftPaddingPx: 0 };
+let data = null;           // last /data payload
+let lastOk = null, lastErr = null;
+let cache = { key: '', events: [] };
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const hm = d => d.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+const startOfDay = d => { const x = new Date(d); x.setHours(0, 0, 0, 0); return x; };
+const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
+
+function dur(ms) {
+  const m = Math.max(1, Math.round(ms / 60000));
+  if (m < 60) return `${m} мин`;
+  const h = Math.floor(m / 60), r = m % 60;
+  if (h < 24) return r ? `${h} ч ${r} мин` : `${h} ч`;
+  const d = Math.round(h / 24);
+  return `${d} дн`;
+}
+
+/* ---------- iCal → events ---------- */
+function expand(cal, from, to) {
+  const out = [];
+  if (!cal.ics) return out;
+  const comp = new ICAL.Component(ICAL.parse(cal.ics));
+  for (const tz of comp.getAllSubcomponents('vtimezone')) {
+    const id = tz.getFirstPropertyValue('tzid');
+    if (id && !ICAL.TimezoneService.has(id)) ICAL.TimezoneService.register(tz);
+  }
+  const masters = new Map(), loose = [];
+  const vevents = comp.getAllSubcomponents('vevent').map(v => new ICAL.Event(v));
+  for (const ev of vevents) if (!ev.isRecurrenceException()) masters.set(ev.uid, ev);
+  for (const ev of vevents) if (ev.isRecurrenceException()) {
+    const m = masters.get(ev.uid);
+    if (m) m.relateException(ev); else loose.push(ev);
+  }
+  const me = (cal.email || '').toLowerCase().trim();
+  const declined = item => me && item.attendees.some(a =>
+    String(a.getFirstValue()).toLowerCase().replace('mailto:', '') === me &&
+    String(a.getParameter('partstat')).toUpperCase() === 'DECLINED');
+  const cancelled = item => String(item.component.getFirstPropertyValue('status') || '').toUpperCase() === 'CANCELLED';
+
+  const push = (item, s, e, allDay) => {
+    if (cancelled(item) || declined(item)) return;
+    let start = s.toJSDate(), end = e ? e.toJSDate() : null;
+    if (!end || end <= start) end = new Date(start.getTime() + (allDay ? DAY : 0));
+    if (end <= from || start >= to) return;
+    out.push({ title: item.summary || '(без названия)', location: item.location || '', start, end, allDay,
+               color: cal.color || '#7aa2ff', cal: cal.name });
+  };
+
+  for (const ev of [...masters.values(), ...loose]) {
+    try {
+      if (ev.isRecurring()) {
+        const it = ev.iterator();
+        let next, n = 0;
+        while ((next = it.next()) && n++ < 50000) {
+          if (next.toJSDate() >= to) break;
+          const d = ev.getOccurrenceDetails(next);
+          push(d.item, d.startDate, d.endDate, d.startDate.isDate);
+        }
+      } else {
+        push(ev, ev.startDate, ev.endDate, ev.startDate.isDate);
+      }
+    } catch (e) { console.warn('event skipped', ev.summary, e); }
+  }
+  return out;
+}
+
+function demoCalendars() {
+  // generated relative to "now" so the preview always looks alive
+  const t0 = startOfDay(new Date());
+  const at = (day, h, m = 0) => new Date(t0.getTime() + day * DAY + (h * 60 + m) * 60000);
+  const now = new Date();
+  const curStart = new Date(Math.floor(now / 1800000) * 1800000 - 1800000);
+  const ev = (title, s, e, color, allDay = false, location = '') => ({ title, start: s, end: e, color, allDay, location, cal: 'demo' });
+  const W = '#7aa2ff', P = '#c39bff', G = '#5fd3a3', O = '#ffb86b';
+  return [
+    ev('Дедлайн по билду', t0, at(1, 0), O, true),
+    ev('Стендап команды', at(0, 9, 30), at(0, 9, 45), W),
+    ev('1:1 с лидом геймплея', at(0, 8), at(0, 8, 30), W),
+    ev('Ревью роадмапа на квартал', curStart, new Date(curStart.getTime() + 90 * 60000), W, false, 'Meet'),
+    ev('Обед', new Date(curStart.getTime() + 2 * 3600000), new Date(curStart.getTime() + 3 * 3600000), G),
+    ev('Созвон с продюсером', new Date(curStart.getTime() + 4 * 3600000), new Date(curStart.getTime() + 4.5 * 3600000), W),
+    ev('Плейтест', at(0, 20), at(0, 22), P),
+    ...[1, 2, 3, 4, 5].map(d => ev('Стендап команды', at(d, 9, 30), at(d, 9, 45), W)),
+    ev('Планирование спринта', at(1, 11), at(1, 13), W),
+    ev('Спортзал', at(1, 19), at(1, 20, 30), G),
+    ev('Интервью кандидата', at(2, 14), at(2, 15), W),
+    ev('Звонок бухгалтеру', at(2, 16), at(2, 16, 30), O),
+    ev('Демо билда', at(3, 15), at(3, 16), W),
+    ev('Ужин с друзьями', at(3, 19, 30), at(3, 21), P),
+    ev('Ретро', at(4, 12), at(4, 13), W),
+    ev('Поездка на выходные', at(5, 0), at(7, 0), G, true),
+    ev('Рынок за продуктами', at(6, 10), at(6, 11), G),
+  ];
+}
+
+function getEvents(from, to) {
+  if (!data) return [];
+  const key = `${data.generatedAt}|${from.getTime()}`;
+  if (cache.key === key) return cache.events;
+  let events = [];
+  if (data.demo) events = demoCalendars();
+  else for (const cal of data.calendars) {
+    try { events.push(...expand(cal, from, to)); } catch (e) { console.error(cal.name, e); }
+  }
+  events.sort((a, b) => a.start - b.start || (b.allDay - a.allDay));
+  cache = { key, events };
+  return events;
+}
+
+/* ---------- render ---------- */
+function dayEvents(events, d0) {
+  const d1 = addDays(d0, 1);
+  return events.filter(e => e.start < d1 && e.end > d0);
+}
+function timeLabel(e, d0) {
+  const d1 = addDays(d0, 1);
+  if (e.start < d0 && e.end > d1) return 'весь день';
+  if (e.start < d0) return `до ${hm(e.end)}`;
+  return hm(e.start);
+}
+
+function render() {
+  const now = new Date();
+  const t0 = startOfDay(now);
+  const nDays = Math.max(1, Math.min(14, settings.weekDays || 7));
+  const events = getEvents(t0, addDays(t0, nDays + 2));
+
+  $('clock').textContent = hm(now);
+  $('wd').textContent = now.toLocaleDateString('ru-RU', { weekday: 'long' });
+  $('dm').textContent = now.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' });
+
+  const today = dayEvents(events, t0);
+  const todayAll = today.filter(e => e.allDay);
+  const todayTimed = today.filter(e => !e.allDay);
+  const timed = events.filter(e => !e.allDay);
+
+  // NOW
+  const current = timed.filter(e => e.start <= now && e.end > now);
+  const upcoming = timed.filter(e => e.start > now);
+  const nowEl = $('now');
+  if (current.length) {
+    const c = current[0];
+    const p = Math.min(100, Math.max(0, (now - c.start) / (c.end - c.start) * 100));
+    const more = current.length > 1 ? `<span class="pill">+${current.length - 1} одновременно</span>` : '';
+    nowEl.innerHTML = `<div class="now" style="--c:${esc(c.color)}">
+      <div class="label">Сейчас ${more}</div>
+      <div class="title">${esc(c.title)}</div>
+      <div class="meta"><span>${hm(c.start)}–${hm(c.end)}</span><span>осталось <b>${dur(c.end - now)}</b></span>${c.location ? `<span>${esc(c.location)}</span>` : ''}</div>
+      <div class="bar"><i style="width:${p.toFixed(1)}%"></i></div></div>`;
+  } else {
+    const n = upcoming[0];
+    const sameDay = n && n.start < addDays(t0, 1);
+    const free = !n ? 'Ничего не запланировано'
+      : sameDay ? `Свободно ещё ${dur(n.start - now)}`
+      : (todayTimed.length ? 'На сегодня всё' : 'Сегодня свободно');
+    nowEl.innerHTML = `<div class="now free"><div class="label">Сейчас</div><div class="title">${free}</div></div>`;
+  }
+
+  // NEXT
+  const n = upcoming[0];
+  if (n) {
+    const ms = n.start - now;
+    const d0 = startOfDay(n.start);
+    const dayDiff = Math.round((d0 - t0) / DAY);
+    const when = dayDiff === 0 ? `через ${dur(ms)}`
+      : dayDiff === 1 ? `завтра в ${hm(n.start)}`
+      : `${n.start.toLocaleDateString('ru-RU', { weekday: 'long', day: 'numeric', month: 'long' })}, ${hm(n.start)}`;
+    $('next').innerHTML = `<div class="next" style="--c:${esc(n.color)}">
+      <div class="label">Дальше <span class="pill ${ms < 15 * 60000 ? 'soon' : ''}">${when}</span></div>
+      <div class="title">${esc(n.title)}</div>
+      <div class="meta">${hm(n.start)}–${hm(n.end)}${n.location ? ' · ' + esc(n.location) : ''}</div></div>`;
+  } else $('next').innerHTML = '';
+
+  // TODAY AGENDA
+  let html = '';
+  if (todayAll.length) html += `<div class="chips">${todayAll.map(e => `<span class="chip" style="--c:${esc(e.color)}">${esc(e.title)}</span>`).join('')}</div>`;
+  html += todayTimed.map(e => {
+    const cls = e.end <= now ? 'past' : (e.start <= now ? 'cur' : '');
+    return `<div class="row ${cls}" style="--c:${esc(e.color)}"><div class="t">${timeLabel(e, t0)}</div><div class="dot"></div><div class="n">${esc(e.title)}</div></div>`;
+  }).join('');
+  if (!today.length) html = `<div class="empty" style="font-size:1.5rem">Событий нет</div>`;
+  $('agenda').innerHTML = html;
+
+  // WEEK (starts tomorrow; today is on the left)
+  const daysEl = $('days');
+  daysEl.style.gridTemplateColumns = `repeat(${nDays}, minmax(0, 1fr))`;
+  const first = addDays(t0, 1), last = addDays(t0, nDays);
+  $('weekLabel').innerHTML = `Следующие ${nDays} дн. <span class="pill">${first.toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' })} – ${last.toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' })}</span>`;
+  let w = '';
+  for (let i = 1; i <= nDays; i++) {
+    const d0 = addDays(t0, i);
+    const list = dayEvents(events, d0).sort((a, b) => (b.allDay - a.allDay) || (a.start - b.start));
+    const wk = d0.getDay() === 0 || d0.getDay() === 6;
+    const rel = i === 1 ? 'завтра' : '';
+    w += `<div class="day ${wk ? 'weekend' : ''}">
+      <div class="dh"><span class="num">${d0.getDate()}</span><span class="wd">${d0.toLocaleDateString('ru-RU', { weekday: 'short' })}</span><span class="rel">${rel}</span></div>
+      <div class="list">${list.length ? list.map(e => e.allDay
+        ? `<div class="ev all" style="--c:${esc(e.color)}"><div class="n">${esc(e.title)}</div></div>`
+        : `<div class="ev" style="--c:${esc(e.color)}"><div class="t">${timeLabel(e, d0)}</div><div class="n">${esc(e.title)}</div></div>`).join('')
+        : '<div class="empty">свободно</div>'}</div></div>`;
+  }
+  daysEl.innerHTML = w;
+
+  // STATUS
+  const st = $('status');
+  const calErr = data && !data.demo && data.calendars.filter(c => c.error).map(c => c.name);
+  if (lastErr && !data) { st.className = 'status err'; st.textContent = 'нет связи с сервером календаря'; }
+  else if (calErr && calErr.length) { st.className = 'status err'; st.textContent = `не обновился: ${calErr.join(', ')}`; }
+  else { st.className = 'status'; st.textContent = lastOk ? `обновлено ${hm(lastOk)}` : ''; }
+}
+
+async function load() {
+  try {
+    if (params.has('demo')) {
+      data = { demo: true, generatedAt: 'demo', calendars: [] };
+    } else {
+      const r = await fetch('/data', { cache: 'no-store' });
+      if (!r.ok) throw new Error(r.status);
+      data = await r.json();
+      data.calendars = [].concat(data.calendars || []).filter(Boolean);
+      if (!data.calendars.length) {
+        data = { demo: true, generatedAt: 'demo', calendars: [] };
+        $('banner').hidden = false;
+        $('banner').textContent = 'Это демо. Вставь секретную iCal-ссылку в config.json — и тут появится твой календарь.';
+      } else $('banner').hidden = true;
+      if (data.settings) settings = { ...settings, ...data.settings };
+    }
+    document.documentElement.style.setProperty('--left-pad', (settings.leftPaddingPx || 0) + 'px');
+    lastOk = new Date(); lastErr = null;
+  } catch (e) { lastErr = e; console.error(e); }
+  render();
+}
+
+load();
+setInterval(load, 3 * 60000);
+setInterval(render, 15000);
+</script>
+</body>
+</html>

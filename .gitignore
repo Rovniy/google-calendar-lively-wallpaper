@@ -1,0 +1,26 @@
+# Local config with your secret Google Calendar iCal links. Never commit it.
+# Use config.example.json as the template.
+config.json
+config.local.json
+*.local.json
+
+# Calendar dumps and anything secret
+*.ics
+.env
+.env.*
+*.key
+*.pem
+secrets/
+
+# IDE / editors
+.idea/
+.vscode/
+*.iml
+
+# OS
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# Logs
+*.log

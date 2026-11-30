@@ -1,0 +1,17 @@
+{
+  "port": 8765,
+  "refreshMinutes": 3,
+  "calendars": [
+    {
+      "name": "Мой",
+      "color": "#7aa2ff",
+      "email": "",
+      "url": "PASTE_SECRET_ICAL_URL_HERE"
+    }
+  ],
+  "display": {
+    "weekDays": 3,
+    "leftPaddingPx": 0,
+    "dayStartsAtHour": 0
+  }
+}
