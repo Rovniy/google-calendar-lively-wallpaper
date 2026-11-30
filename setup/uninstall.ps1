@@ -1,4 +1,4 @@
-﻿$root = Split-Path -Parent $MyInvocation.MyCommand.Path
+﻿$root = Split-Path -Parent (Split-Path -Parent $MyInvocation.MyCommand.Path)   # project folder
 $lnk = Join-Path ([Environment]::GetFolderPath('Startup')) 'Calendar Wallpaper.lnk'
 if (Test-Path $lnk) { Remove-Item $lnk }
 Get-CimInstance Win32_Process -Filter "Name='powershell.exe'" |

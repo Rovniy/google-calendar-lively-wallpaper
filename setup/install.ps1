@@ -1,10 +1,11 @@
-﻿$root = Split-Path -Parent $MyInvocation.MyCommand.Path
-$server = Join-Path $root 'server.ps1'
+﻿$root = Split-Path -Parent (Split-Path -Parent $MyInvocation.MyCommand.Path)   # project folder
+$app = Join-Path $root 'app'
+$server = Join-Path $app 'server.ps1'
 
 # first run: create the local config (it is in .gitignore, keeps your secret iCal link)
 $cfgPath = Join-Path $root 'config.json'
 if (-not (Test-Path $cfgPath)) {
-    Copy-Item (Join-Path $root 'config.example.json') $cfgPath
+    Copy-Item (Join-Path $root 'examples\config.example.json') $cfgPath
     Write-Host "Создан config.json. Вставь в него секретную iCal-ссылку (см. README.md)."
 }
 $cfg = Get-Content $cfgPath -Raw -Encoding UTF8 | ConvertFrom-Json
@@ -17,7 +18,7 @@ $sh = New-Object -ComObject WScript.Shell
 $s = $sh.CreateShortcut($lnk)
 $s.TargetPath = "$env:WINDIR\System32\WindowsPowerShell\v1.0\powershell.exe"
 $s.Arguments = $psArgs
-$s.WorkingDirectory = $root
+$s.WorkingDirectory = $app
 $s.WindowStyle = 7
 $s.Save()
 

@@ -4,13 +4,14 @@
 # Works with stock Windows PowerShell 5.1, no admin rights needed.
 
 $ErrorActionPreference = 'Stop'
-$root = Split-Path -Parent $MyInvocation.MyCommand.Path
+$root = Split-Path -Parent $MyInvocation.MyCommand.Path      # app\ (served files)
+$projectRoot = Split-Path -Parent $root                      # config.json lives here
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 $utf8 = New-Object System.Text.UTF8Encoding($false)
 
 function Read-Config {
-    $path = Join-Path $root 'config.json'
-    if (-not (Test-Path $path)) { $path = Join-Path $root 'config.example.json' }
+    $path = Join-Path $projectRoot 'config.json'
+    if (-not (Test-Path $path)) { $path = Join-Path $projectRoot 'examples\config.example.json' }
     $raw = [IO.File]::ReadAllText($path, $utf8)
     return $raw | ConvertFrom-Json
 }
